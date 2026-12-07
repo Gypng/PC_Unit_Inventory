@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>PC Unit Inventory</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true"><i class="bi bi-pc-display"></i></div>
+                <div>
+                    <h1>PC Unit Inventory</h1>
+                    <p>Equipment tracking and records</p>
+                </div>
+            </div>
+            <div class="top-actions">
+                <button class="button" id="import-button" type="button"><i class="bi bi-folder2-open" aria-hidden="true"></i><span>Open Excel file</span></button>
+                <button class="button button-primary" id="export-button" type="button" disabled><i class="bi bi-floppy" aria-hidden="true"></i><span>Save Excel file</span></button>
+                <input class="sr-only" id="file-input" type="file" accept=".xlsx,.xls,.xlsm">
+            </div>
+        </header>
+
+        <section class="welcome" aria-labelledby="welcome-title">
+            <div class="welcome-copy">
+                <p class="eyebrow">Inventory overview</p>
+                <h2 id="welcome-title">Keep every PC accounted for.</h2>
+                <p>Load your Excel workbook to review units, update their area and remarks, and save your changes back to Excel.</p>
+            </div>
+            <div class="file-badge" aria-live="polite">
+                <span class="file-icon" aria-hidden="true"><i class="bi bi-file-earmark-spreadsheet"></i></span>
+                <div><strong id="file-name">No workbook loaded</strong><span id="file-status">Open your PC inventory Excel file to begin</span></div>
+            </div>
+        </section>
+
+        <section class="stats" aria-label="Inventory totals">
+            <article class="stat-card">
+                <div class="stat-icon blue" aria-hidden="true"><i class="bi bi-pc-display-horizontal"></i></div>
+                <div><div class="stat-label">Total PC units</div><div class="stat-value" id="total-count">—</div></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon green" aria-hidden="true"><i class="bi bi-box-seam"></i></div>
+                <div><div class="stat-label">Storage Area</div><div class="stat-value" id="storage-count">—</div></div>
+            </article>
+            <article class="stat-card">
+                <div class="stat-icon amber" aria-hidden="true"><i class="bi bi-hdd-rack"></i></div>
+                <div><div class="stat-label">Server Area</div><div class="stat-value" id="server-count">—</div></div>
+            </article>
+        </section>
+
+        <section class="remarks-summary" aria-labelledby="remarks-summary-title">
+            <div class="remarks-summary-heading">
+                <h2 id="remarks-summary-title">Summary of remarks</h2>
+                <p>Select a remark to filter the PC unit list.</p>
+            </div>
+            <div class="remarks-summary-items" id="remarks-summary-items" aria-live="polite">
+                <span class="remarks-summary-empty">Load a workbook to see the remarks summary.</span>
+            </div>
+        </section>
+
+        <section class="inventory-panel" aria-labelledby="inventory-title">
+            <div class="panel-heading">
+                <div>
+                    <h2 id="inventory-title">PC unit records</h2>
+                    <p>Search, filter, and manage your inventory list.</p>
+                </div>
+                <button class="button button-primary" id="add-button" type="button" disabled><i class="bi bi-plus-lg" aria-hidden="true"></i>Add PC unit</button>
+            </div>
+            <div class="table-tools">
+                <label class="search-wrap">
+                    <span aria-hidden="true"><i class="bi bi-search"></i></span>
+                    <span class="sr-only">Search inventory</span>
+                    <input class="control" id="search-input" type="search" placeholder="Search serial number or remarks" disabled>
+                </label>
+                <label>
+                    <span class="sr-only">Filter by area</span>
+                    <select class="control filter-select" id="area-filter" disabled><option value="">All areas</option></select>
+                </label>
+                <label>
+                    <span class="sr-only">Filter by remarks</span>
+                    <select class="control remarks-filter" id="remarks-filter" disabled><option value="">All remarks</option></select>
+                </label>
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr><th scope="col">Serial number</th><th scope="col">Area</th><th scope="col">Remarks</th><th scope="col">Other remarks</th><th scope="col"><span class="sr-only">Actions</span></th></tr>
+                    </thead>
+                    <tbody id="inventory-rows">
+                        <tr><td class="empty-cell" colspan="5"><strong>Load your Excel workbook</strong><span>Select the PC inventory file to view and manage its records.</span></td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <footer class="table-footer">
+                <span id="record-count">No workbook loaded</span>
+                <span>Source: Excel workbook</span>
+            </footer>
+        </section>
+        <p class="hint"><strong>In Chrome or Edge, Save Excel file can update the selected .xlsx workbook.</strong> The app asks before overwriting it; if direct saving is unavailable, it downloads an updated copy instead.</p>
+    </main>
+
+    <dialog id="record-dialog" aria-labelledby="dialog-title">
+        <form id="record-form">
+            <div class="dialog-heading">
+                <div><h2 id="dialog-title">Add PC unit</h2><p>Enter the inventory details below.</p></div>
+                <button class="button button-icon button-small" id="close-dialog" type="button" aria-label="Close dialog">✕</button>
+            </div>
+            <div class="dialog-body">
+                <div class="field">
+                    <label for="serial-input">Serial number <span>*</span></label>
+                    <input class="control" id="serial-input" name="serial" type="text" maxlength="80" required autocomplete="off">
+                </div>
+                <div class="field">
+                    <label for="area-input">Area</label>
+                    <input class="control" id="area-input" name="area" type="text" list="area-options" maxlength="100" autocomplete="off">
+                    <datalist id="area-options"><option value="Storage Area"><option value="Server Area"></datalist>
+                </div>
+                <div class="field">
+                    <label for="remarks-input">Remarks</label>
+                    <input class="control" id="remarks-input" name="remarks" type="text" maxlength="200" list="remarks-options" autocomplete="off">
+                    <datalist id="remarks-options"></datalist>
+                </div>
+                <div class="field">
+                    <label for="other-remarks-input">Other remarks</label>
+                    <textarea class="control" id="other-remarks-input" name="otherRemarks" maxlength="500"></textarea>
+                </div>
+            </div>
+            <div class="dialog-actions">
+                <button class="button" id="cancel-dialog" type="button">Cancel</button>
+                <button class="button button-primary" id="submit-record" type="submit">Add PC unit</button>
+            </div>
+        </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="app.js" defer></script>
+</body>
+</html>
